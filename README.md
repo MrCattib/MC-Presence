@@ -1,7 +1,7 @@
 # MC-Presence
 Rich Discord MC Presence
 # Functions & Mechanics
- - Supports 6 Launchers
+ - Supports 7 Launchers
  - Tray
  - Config saves in `~/.config/mc-presence.config`
  - Simple UI
