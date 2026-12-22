@@ -2148,7 +2148,6 @@ private:
                 config.presence
             );
 
-
             prismCheckBox->setEnabled(
                 config.presence
             );
@@ -2247,6 +2246,10 @@ private:
 
             elyPrismTrayAction->setChecked(
                 config.elyPrism
+            );
+
+            pineconeMcTrayAction->setChecked(
+                config.pineconeMc
             );
 
             prismTrayAction->setChecked(
