@@ -299,6 +299,7 @@ struct Config
     bool presence = true;
 
     bool elyPrism = true;
+    bool pineconeMc = true;
     bool prism = true;
     bool java = true;
     bool fjord = true;
@@ -399,6 +400,14 @@ static Config loadConfig()
                 value,
                 config.elyPrism
             );
+        }
+            else if (key == "pineconeMc")
+            {
+                config.pineconeMc =
+                stringToBool(
+                    value,
+                    config.pineconeMc
+                );
         }
         else if (key == "prism")
         {
@@ -506,6 +515,10 @@ static void saveConfig(const Config& config)
     << boolToString(config.elyPrism)
     << "\n";
 
+    out << "pineconeMc="
+    << boolToString(config.pineconeMc)
+    << "\n";
+
     out << "prism="
     << boolToString(config.prism)
     << "\n";
@@ -547,6 +560,7 @@ enum class PresenceType
 {
     None,
     ElyPrism,
+    PineconeMC,
     Prism,
     Java,
     Fjord,
@@ -608,6 +622,20 @@ static DetectedProcess identifyProcess(
             PresenceType::ElyPrism,
             "elyprism",
             "ElyPrismLauncher"
+        };
+    }
+
+    if (name == "pineconemc" ||
+        name == "PineconeMC" ||
+        name.find("pineconemc") !=
+        std::string::npos ||
+        name.find("PineconeMC") !=
+        std::string::npos)
+    {
+        return {
+            PresenceType::PineconeMC,
+            "elyprism",
+            "PineconeMC"
         };
     }
 
@@ -712,6 +740,7 @@ static DetectedProcess identifyProcess(
 
 static DetectedProcess processIsRunning(
     bool detectElyPrism,
+    bool detectPineconeMC,
     bool detectPrism,
     bool detectJava,
     bool detectFjord,
@@ -794,6 +823,13 @@ static DetectedProcess processIsRunning(
         if (process.type ==
             PresenceType::ElyPrism &&
             !detectElyPrism)
+        {
+            continue;
+        }
+
+        if (process.type ==
+            PresenceType::PineconeMC &&
+            !detectPineconeMC)
         {
             continue;
         }
@@ -1191,6 +1227,12 @@ public:
             this
         );
 
+        pineconeMcCheckBox =
+        new QCheckBox(
+            "PineconeMC Presence",
+            this
+        );
+
         prismCheckBox =
         new QCheckBox(
             "Prism Presence",
@@ -1225,6 +1267,10 @@ public:
             config.elyPrism
         );
 
+        pineconeMcCheckBox->setChecked(
+            config.pineconeMc
+        );
+
         prismCheckBox->setChecked(
             config.prism
         );
@@ -1247,6 +1293,10 @@ public:
 
         optionsLayout->addWidget(
             elyPrismCheckBox
+        );
+
+        optionsLayout->addWidget(
+            pineconeMcCheckBox
         );
 
         optionsLayout->addWidget(
@@ -1335,6 +1385,15 @@ public:
         );
 
         elyPrismTrayAction->setCheckable(
+            true
+        );
+
+        pineconeMcTrayAction =
+        trayMenu->addAction(
+            "PineconeMC Presence"
+        );
+
+        pineconeMcTrayAction->setCheckable(
             true
         );
 
@@ -1488,6 +1547,25 @@ public:
         );
 
         connect(
+            pineconeMcCheckBox,
+            &QCheckBox::toggled,
+            this,
+            [this](bool checked)
+            {
+                if (!config.presence)
+                    return;
+
+                config.pineconeMc =
+                checked;
+
+                saveConfig(config);
+
+                syncTray();
+                tick();
+            }
+        );
+
+        connect(
             prismCheckBox,
             &QCheckBox::toggled,
             this,
@@ -1608,6 +1686,25 @@ public:
                     return;
 
                 config.elyPrism =
+                checked;
+
+                saveConfig(config);
+
+                updateControls();
+                tick();
+            }
+        );
+
+        connect(
+            pineconeMcTrayAction,
+            &QAction::toggled,
+            this,
+            [this](bool checked)
+            {
+                if (!config.presence)
+                    return;
+
+                config.pineconeMc =
                 checked;
 
                 saveConfig(config);
@@ -1992,27 +2089,35 @@ private:
             );
 
             QSignalBlocker b(
-                prismCheckBox
+                pineconeMcCheckBox
             );
 
             QSignalBlocker c(
-                javaCheckBox
+                prismCheckBox
             );
 
             QSignalBlocker d(
-                fjordCheckBox
+                javaCheckBox
             );
 
             QSignalBlocker e(
-                multiMCCheckBox
+                fjordCheckBox
             );
 
             QSignalBlocker f(
+                multiMCCheckBox
+            );
+
+            QSignalBlocker g(
                 atLauncherCheckBox
             );
 
             elyPrismCheckBox->setChecked(
                 config.elyPrism
+            );
+
+            pineconeMcCheckBox->setChecked(
+                config.pineconeMc
             );
 
             prismCheckBox->setChecked(
@@ -2038,6 +2143,11 @@ private:
             elyPrismCheckBox->setEnabled(
                 config.presence
             );
+
+            pineconeMcCheckBox->setEnabled(
+                config.presence
+            );
+
 
             prismCheckBox->setEnabled(
                 config.presence
@@ -2082,6 +2192,10 @@ private:
             config.presence
         );
 
+        pineconeMcTrayAction->setEnabled(
+            config.presence
+        );
+
         prismTrayAction->setEnabled(
             config.presence
         );
@@ -2108,22 +2222,26 @@ private:
             );
 
             QSignalBlocker b(
-                prismTrayAction
+                pineconeMcTrayAction
             );
 
             QSignalBlocker c(
-                javaTrayAction
+                prismTrayAction
             );
 
             QSignalBlocker d(
-                fjordTrayAction
+                javaTrayAction
             );
 
             QSignalBlocker e(
-                multiMCTrayAction
+                fjordTrayAction
             );
 
             QSignalBlocker f(
+                multiMCTrayAction
+            );
+
+            QSignalBlocker g(
                 atLauncherTrayAction
             );
 
@@ -2176,12 +2294,14 @@ private:
         const DetectedProcess process =
         processIsRunning(
             config.elyPrism,
+            config.pineconeMc,
             config.prism,
             config.java,
             config.fjord,
             config.multiMC,
             config.atLauncher
         );
+
 
         updatePresence(process);
 
@@ -2202,7 +2322,7 @@ private:
         {
             statusLabel->setText(
                 "MC Presence Activated.\n"
-                "(waiting for Minecraft...)"
+                "(waiting for Process...)"
             );
         }
     }
@@ -2246,6 +2366,7 @@ private:
 
     QCheckBox* presenceCheckBox = nullptr;
     QCheckBox* elyPrismCheckBox = nullptr;
+    QCheckBox* pineconeMcCheckBox = nullptr;
     QCheckBox* prismCheckBox = nullptr;
     QCheckBox* javaCheckBox = nullptr;
     QCheckBox* fjordCheckBox = nullptr;
@@ -2258,6 +2379,7 @@ private:
     QAction* openAction = nullptr;
     QAction* presenceTrayAction = nullptr;
     QAction* elyPrismTrayAction = nullptr;
+    QAction* pineconeMcTrayAction = nullptr;
     QAction* prismTrayAction = nullptr;
     QAction* javaTrayAction = nullptr;
     QAction* fjordTrayAction = nullptr;
@@ -2574,7 +2696,7 @@ int main(
     );
 
     app.setApplicationVersion(
-        "1.0"
+        "1.1"
     );
 
     app.setQuitOnLastWindowClosed(
